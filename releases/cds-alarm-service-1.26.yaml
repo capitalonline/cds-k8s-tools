@@ -1,3 +1,11 @@
+# cds-alarm-service 生产部署文件（K8s 1.24+，含 1.26）
+# 用法：kubectl apply -f releases/cds-alarm-service-1.26.yaml
+# 回滚：kubectl -n kube-system rollout undo deploy/cds-alarm-service
+#
+# 环境：DEPLOY_TYPE 从 cds-properties.deploy_type 读取（生产为 pro）。
+#       不要使用 releases/cds-alarm-service-ben-dev-1104.yaml，该文件指向预生产 OpenAPI。
+#
+# 镜像：上生产请替换为正式版本 tag；这里保留当前发布 tag。
 ---
 apiVersion: v1
 kind: ServiceAccount
@@ -106,16 +114,17 @@ spec:
         app: cds-alarm-service
     spec:
       nodeSelector:
-        node-role.kubernetes.io/master: ""
+        # 1.24+ master 节点 label 为 control-plane
+        node-role.kubernetes.io/control-plane: ""
       tolerations:
         - key: "node-role.cck.net/infra"
           effect: NoSchedule
-        - key: "node-role.kubernetes.io/master"
+        - key: "node-role.kubernetes.io/control-plane"
           effect: NoSchedule
       dnsPolicy: Default
       containers:
         - name: cds-alarm-service
-          image: capitalonline/cds-alarm-service:v2.0.0
+          image: registry-bj.capitalonline.net/cck/cds-alarm-service:v2.0.0
           imagePullPolicy: Always
           env:
             - name: NODE_NAME

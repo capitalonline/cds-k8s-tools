@@ -91,7 +91,7 @@ spec:
       dnsPolicy: Default
       containers:
         - name: cds-pod-alarm
-          image: registry-bj.capitalonline.net/cck/cds-pod-alarm:ben-dev-1123-A
+          image: registry-bj.capitalonline.net/cck/cds-pod-alarm:v2.0.0
           imagePullPolicy: Always
           env:
             - name: CDS_ACCESS_KEY_ID
