@@ -8,9 +8,9 @@
 
 | 组件 | 源码入口 | 镜像名 | 部署对象 | 发布文件 |
 |---|---|---|---|---|
-| cds-alarm-service | `cmd/cds-alarm-service.go` | `cds-alarm-service` | Deployment / kube-system | `releases/cds-alarm-service.yaml` |
-| cds-snat-configuration | `cmd/cds-snat-configuration.go` | `cds-snat-configuration` | **DaemonSet** / kube-system | `releases/cds-snat-configuration.yaml` |
-| cds-pod-alarm | `cmd/cds-pod-alarm.go` | `cds-pod-alarm` | Deployment / kube-system | `releases/cds-pod-alarm.yaml` |
+| cds-alarm-service | `cmd/cds-alarm-service.go` | `cds-alarm-service` | Deployment / kube-system | `releases/cds-alarm-service-1.19.yaml` / `cds-alarm-service-1.26.yaml` |
+| cds-snat-configuration | `cmd/cds-snat-configuration.go` | `cds-snat-configuration` | **DaemonSet** / kube-system | `releases/cds-snat-configuration-1.19.yaml` / `cds-snat-configuration-1.26.yaml` |
+| cds-pod-alarm | `cmd/cds-pod-alarm.go` | `cds-pod-alarm` | Deployment / kube-system | `releases/cds-pod-alarm-1.19.yaml` / `cds-pod-alarm-1.26.yaml` |
 
 三个组件共用根目录同一个 `Dockerfile`，通过 `--build-arg bin_file` 区分具体二进制。
 
@@ -216,9 +216,10 @@ kubectl logs -n kube-system deploy/cds-pod-alarm --since=24h \
 - [ ] 量级正常（一天几个，而非几十上百）
 - [ ] 确认无误后改 `pod.autodelete.enabled = yes`（热更新生效，无需重启）
 
-### 4.6 调度配置核对（当前发布文件有问题）
+### 4.6 调度配置核对（已按版本修正，保留问题记录）
 
-`releases/cds-pod-alarm.yaml` 中：
+历史问题：早期 `releases/cds-pod-alarm.yaml` 中写的是 1.24 之前的 master 标签。现拆成
+`releases/cds-pod-alarm-1.19.yaml`（master）和 `cds-pod-alarm-1.26.yaml`（control-plane），下述问题已修正。
 
 ```yaml
 nodeSelector:
