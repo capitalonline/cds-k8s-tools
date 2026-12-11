@@ -91,7 +91,20 @@ func checkAndSend(clusterId string) {
 	// 自动删除是告警之外的独立旁路：告警走原有协议上报 cckservice，
 	// 自动删除只打本地日志，两者共用同一份已采集的 Terminating Pod 列表，互不影响。
 	autoDeleteThreshold := terminatingThreshold + time.Duration(getAutoDeleteDelayMinutes())*time.Minute
-	runAutoDelete(terminatingPods, autoDeleteThreshold, now)
+	deletedPods := runAutoDelete(terminatingPods, autoDeleteThreshold, now)
+
+	// 本轮已被自动删除的 Pod 不再计入告警，避免"删除的同一轮又发一遍告警"。
+	// 跳过/需人工/dry-run 的 Pod 不在 deletedPods 里，仍按原逻辑上报。
+	if len(deletedPods) > 0 {
+		alive := req.TerminatingPods[:0]
+		for _, p := range req.TerminatingPods {
+			if deletedPods[fmt.Sprintf("%s/%s", p.Namespace, p.Name)] {
+				continue
+			}
+			alive = append(alive, p)
+		}
+		req.TerminatingPods = alive
+	}
 
 	if len(req.PendingPods) == 0 && len(req.TerminatingPods) == 0 {
 		log.Debugf("no abnormal pod, cluster=%s", clusterId)

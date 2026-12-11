@@ -16,9 +16,13 @@ import (
 // 只在日志里体现处理结果，不上报 cckservice，不影响原有告警协议/流程。
 // pods 里是已超过告警阈值的 Terminating Pod；本函数在此基础上按 autoDeleteThreshold
 // （告警阈值 + 额外延迟）二次过滤，只处理真正超过自动删除阈值的 Pod。
-func runAutoDelete(pods []*v1.Pod, autoDeleteThreshold time.Duration, now time.Time) {
+//
+// 返回本轮真正强制删除成功的 Pod 集合（key 为 namespace/name），
+// 调用方据此把已处理的 Pod 从告警列表中剔除，避免"删除的同一轮又发一遍告警"。
+func runAutoDelete(pods []*v1.Pod, autoDeleteThreshold time.Duration, now time.Time) map[string]bool {
+	deleted := make(map[string]bool)
 	if len(pods) == 0 {
-		return
+		return deleted
 	}
 
 	enabled := getAutoDeleteEnabled()
@@ -40,12 +44,16 @@ func runAutoDelete(pods []*v1.Pod, autoDeleteThreshold time.Duration, now time.T
 		case !enabled:
 			log.Infof("[pod-autodelete] [dry-run] 将会强制删除 %s，已 Terminating %v", key, terminatingFor)
 		default:
-			deletePod(pod, terminatingFor)
+			if deletePod(pod, terminatingFor) {
+				deleted[key] = true
+			}
 		}
 	}
+
+	return deleted
 }
 
-func deletePod(pod *v1.Pod, terminatingFor time.Duration) {
+func deletePod(pod *v1.Pod, terminatingFor time.Duration) bool {
 	key := fmt.Sprintf("%s/%s", pod.Namespace, pod.Name)
 	gracePeriod := int64(0)
 	err := client.Sa.CoreV1().Pods(pod.Namespace).Delete(context.Background(), pod.Name, metav1.DeleteOptions{
@@ -53,7 +61,8 @@ func deletePod(pod *v1.Pod, terminatingFor time.Duration) {
 	})
 	if err != nil {
 		log.Errorf("[pod-autodelete] 强制删除 %s 失败：%v", key, err)
-		return
+		return false
 	}
 	log.Warnf("[pod-autodelete] 已强制删除 %s，已 Terminating %v", key, terminatingFor)
+	return true
 }
