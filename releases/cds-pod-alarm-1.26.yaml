@@ -110,9 +110,11 @@ spec:
                   name: cds-properties
                   key: k8s_cluster_id
           resources:
+            # kube-system 的 LimitRange(ingress-nginx) 要求 min 100m/90Mi，
+            # requests 低于下限会在准入阶段被拒绝，Pod 根本建不出来
             requests:
-              cpu: 50m
-              memory: 64Mi
+              cpu: 100m
+              memory: 128Mi
             limits:
               cpu: 200m
               memory: 256Mi
